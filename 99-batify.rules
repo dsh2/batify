@@ -1,21 +1,28 @@
+# Notify about CRITICAL battery state
 ACTION=="change", KERNEL=="BAT[0-9]", \
 SUBSYSTEM=="power_supply", \
 ATTR{status}=="Discharging", \
 ATTR{capacity}=="[0-9]", \
-RUN+="/usr/bin/su -c 'DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/${ID}/bus /usr/bin/notify-send -u critical -i battery-empty \"Battery $kernel status\" \"Battery $kernel level is CRITICAL at $attr{capacity}%\"' ${USER}"
+RUN+="/usr/bin/su @USER@ -c 'DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/@ID@/bus /usr/bin/notify-send -u critical -i battery-empty \"Battery $kernel level is CRITICAL at $attr{capacity}%%\" \"$$(acpi -b)\" ; /bin/lux -S 10%% '"
 
+# Notify about LOW battery state
 ACTION=="change", KERNEL=="BAT[0-9]", \
 SUBSYSTEM=="power_supply", \
 ATTR{status}=="Discharging", \
 ATTR{capacity}=="1[0-9]", \
-RUN+="/usr/bin/su -c 'DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/${ID}/bus /usr/bin/notify-send -u normal -i battery-caution \"Battery $kernel status\" \"Battery $kernel level is getting low at $attr{capacity}%\"' ${USER}"
+RUN+="/usr/bin/su @USER@ -c 'DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/@ID@/bus /usr/bin/notify-send -u normal -i battery-caution \"Battery $kernel level is getting low at $attr{capacity}%%\" \"$$(acpi -b)\" '"
 
-SUBSYSTEM=="power_supply", ACTION=="change", \
-ENV{POWER_SUPPLY_ONLINE}=="0", ENV{POWER}="off", \
-OPTIONS+="last_rule", \
-RUN+="/usr/bin/su -c 'DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/${ID}/bus /usr/bin/notify-send -u low -i battery-missing \"Power status\" \"Charging cable has been unplugged.\"' ${USER}"
+# Notify about charging progress
+ACTION=="change", KERNEL=="BAT[0-9]", \
+SUBSYSTEM=="power_supply", \
+ATTR{status}=="Charging", \
+ATTR{capacity}=="[0-9]0", \
+RUN+="/usr/bin/su @USER@ -c 'DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/@ID@/bus /usr/bin/notify-send -u normal -i battery-info \"Battery $kernel charged to at $attr{capacity}%%\" \"$$(acpi -b)\" '"
 
-SUBSYSTEM=="power_supply", ACTION=="change", \
-ENV{POWER_SUPPLY_ONLINE}=="1", ENV{POWER}="on", \
-OPTIONS+="last_rule", \
-RUN+="/usr/bin/su -c 'DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/${ID}/bus /usr/bin/notify-send -u low -i battery-full-charging \"Power status\" \"Charging cable is now plugged.\"' ${USER}"
+# Notify about PLUGGED charging cable
+SUBSYSTEM=="power_supply", ACTION=="change", ENV{POWER_SUPPLY_ONLINE}=="1", ENV{POWER}="on", \
+RUN+="/usr/bin/su @USER@ -c 'sleep 1.3s; DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/@ID@/bus /usr/bin/notify-send -u low -i battery-full-charging \"⚡ Charging cable is now PLUGGED ⚡\" \"$$(acpi -b)\" ; /bin/lux -S 70%% '"
+
+# Notify about UNPLUGGED charging cable
+SUBSYSTEM=="power_supply", ACTION=="change", ENV{POWER_SUPPLY_ONLINE}=="0", ENV{POWER}="off", \
+RUN+="/usr/bin/su @USER@ -c 'sleep 1.1s; DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/@ID@/bus /usr/bin/notify-send -u low \"🔋 Charging cable is now UNPLUGGED 🔋.\" \"$$(acpi -b)\" ; /bin/lux -S 40%% '"
