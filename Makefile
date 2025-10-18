@@ -4,12 +4,7 @@ UDEVRULE    ?= 99-batify.rules
 
 .PHONY: install check
 
-install: check
+install: 
 	@if [ "$$(id -u)" -ne 0 ]; then echo "Please run as root via sudo"; exit 1; fi
-	ID=${SUDO_UID} USER=${SUDO_USER} envsubst < $(UDEVRULE) | tee $(UDEVDIR)/$(UDEVRULE) >/dev/null
+	sed -e "s.@ID@.${SUDO_UID}." -e "s.@USER@.${SUDO_USER}." < $(UDEVRULE) > $(UDEVDIR)/$(UDEVRULE)
 	udevadm control --reload-rules
-
-check:
-	@command -v envsubst >/dev/null || { \
-	  echo "ERROR: envsubst not found. Install the 'gettext' package."; exit 1; }
-
